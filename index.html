@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fabric 1.21.4 Client Mod — исходники + ClickGUI</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<style>
+  body{background:#0b0d14;color:#e6e8f2;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .card{background:rgba(24,26,38,.9);border:1px solid rgba(255,255,255,.06);border-radius:14px}
+  .ftab{white-space:nowrap;font-size:12px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.06);color:#c5c8e0}
+  .ftab.act{background:#5865f2;color:#fff}
+  code.k{background:rgba(255,255,255,.08);padding:1px 6px;border-radius:5px;font-size:.9em}
+</style>
+</head>
+<body>
+<div class="max-w-4xl mx-auto px-4 py-8">
+
+  <header class="text-center mb-8">
+    <div class="text-xs tracking-widest text-indigo-300/70 mb-2">MINECRAFT 1.21.4 · FABRIC · JAVA 21</div>
+    <h1 class="text-3xl font-bold">Client Mod + ClickGUI</h1>
+    <p class="text-white/50 mt-2 text-sm">Готовый проект мода: 7 модулей и меню. Для лаунчеров на телефоне (Zalith / Pojav).</p>
+    <button id="dl" class="mt-5 px-6 py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 transition font-semibold">⬇ Скачать проект (.zip)</button>
+    <div id="dlmsg" class="text-xs text-white/40 mt-2 h-4"></div>
+  </header>
+
+  <section class="card p-5 mb-6">
+    <h2 class="font-semibold mb-3">Что умеет</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+      <div class="bg-white/5 rounded-lg p-3"><b>Aura</b><div class="text-white/40 text-xs">атака ближайшей цели, радиус, только игроки</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>Auto Totem</b><div class="text-white/40 text-xs">тотем в левую руку</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>Sprint</b><div class="text-white/40 text-xs">авто-бег</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>No Jump Delay</b><div class="text-white/40 text-xs">прыжки без задержки</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>Flight</b><div class="text-white/40 text-xs">полёт, скорость</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>Fullbright</b><div class="text-white/40 text-xs">ночное зрение</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>Auto Respawn</b><div class="text-white/40 text-xs">респавн сам</div></div>
+      <div class="bg-white/5 rounded-lg p-3"><b>ClickGUI</b><div class="text-white/40 text-xs">меню колонками, тапы</div></div>
+    </div>
+  </section>
+
+  <section class="card p-5 mb-6">
+    <h2 class="font-semibold mb-3">Как получить .jar с телефона</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-sm text-white/80">
+      <li>Нажми «Скачать проект» и распакуй ZIP.</li>
+      <li>Создай репозиторий на <code class="k">github.com</code> и загрузи в него все файлы (Add file → Upload files). Папка <code class="k">.github</code> должна попасть тоже; если мобильный браузер её скрыл, создай файл <code class="k">.github/workflows/build.yml</code> вручную и вставь текст из вкладки ниже.</li>
+      <li>Открой вкладку <b>Actions</b> → дождись зелёной галочки (2–4 мин) → внутри запуска скачай артефакт <code class="k">mod-jar</code>.</li>
+      <li>В архиве возьми jar <b>без</b> <code class="k">-sources</code> в названии.</li>
+      <li>В лаунчере (Zalith / Pojav) поставь Minecraft <b>1.21.4 + Fabric</b>, в папку <code class="k">mods</code> положи этот jar и <b>Fabric API 0.119.4+1.21.4</b> (Modrinth).</li>
+      <li>В игре меню открывается клавишей <code class="k">Right Shift</code>. На телефоне назначь её на экранную кнопку в настройках управления лаунчера (Controls) либо подключи клавиатуру. Клавишу можно сменить в настройках управления игры.</li>
+    </ol>
+    <p class="text-xs text-amber-300/80 mt-4">Код я не компилировал на реальной сборке. Если Gradle выдаст ошибку, пришли мне лог из Actions, и я исправлю. Модуль No Jump Delay использует Mixin-аксессор; если игра упадёт из-за него, удали <code class="k">LivingEntityAccessor</code> и модуль.</p>
+    <p class="text-xs text-white/40 mt-2">Aura, Flight и подобное на публичных серверах запрещены правилами и античитами — за это банят. Проверяй в одиночной игре или на своём сервере.</p>
+  </section>
+
+  <section class="card p-4">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold">Исходники</h2>
+      <button id="copy" class="text-xs px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">Копировать файл</button>
+    </div>
+    <div id="tabs" class="flex gap-2 overflow-x-auto pb-3"></div>
+    <div id="path" class="text-xs text-indigo-300/80 mb-2"></div>
+    <pre id="code" class="text-[12px] leading-relaxed bg-black/40 rounded-lg p-3 overflow-auto max-h-[520px] text-white/85"></pre>
+  </section>
+</div>
+
+<!-- ===================== FILES ===================== -->
+<script type="text/plain" data-path="build.gradle">
+plugins {
+	id 'fabric-loom' version '1.9-SNAPSHOT'
+	id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+	filesMatching("fabric.mod.json") {
+		expand "version": project.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+</script>
+
+<script type="text/plain" data-path="settings.gradle">
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'cheat'
+</script>
+
+<script type="text/plain" data-path="gradle.properties">
+org.gradle.jvmargs=-Xmx2G
+org.gradle.parallel=true
+
+minecraft_version=1.21.4
+loader_version=0.16.10
+fabric_api_version=0.119.4+1.21.4
+
+mod_version=1.0.0
+maven_group=com.example
+archives_base_name=cheat
+</script>
+
+<script type="text/plain" data-path=".github/workflows/build.yml">
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.12
+      - name: Build
+        run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar
+          path: build/libs/*.jar
+</script>
+
+<script type="text/plain" data-path="src/main/resources/fabric.mod.json">
+{
+  "schemaVersion": 1,
+  "id": "cheat",
+  "version": "${version}",
+  "name": "Cheat Client",
+  "description": "Client-side modules with ClickGUI",
+  "authors": ["you"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.example.cheat.CheatClient"]
+  },
+  "mixins": ["cheat.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "minecraft": "~1.21.4",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
+</script>
+
+<script type="text/plain" data-path="src/main/resources/cheat.mixins.json">
+{
+  "required": true,
+  "package": "com.example.cheat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "LivingEntityAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
+</script>
+
+<script type="text/plain" data-path="src/main/resources/assets/cheat/lang/en_us.json">
+{
+  "key.cheat.gui": "Open ClickGUI",
+  "category.cheat": "Cheat Client"
+}
+</script>
+
+<script type="text/plain" data-path="src/main/java/com/example/cheat/mixin/LivingEntityAccessor.java">
+package com.example.cheat.mixin;
+
+import net.minecraft.world.entity.LivingEntity;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Accessor;
+
+@Mixin(LivingEntity.class)
+public interface LivingEntityAccessor {
+	@Accessor("noJumpDelay")
+	void cheat$setNoJumpDelay(int value);
+}
+</script>
+
+<script type="text/plain" data-path="src/main/java/com/example/cheat/CheatClient.java">
+package com.example.cheat;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
+
+public class CheatClient implements ClientModInitializer {
+	public static KeyMapping openGui;
+
+	@Override
+	public void onInitializeClient() {
+		openGui = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+				"key.cheat.gui",
+				InputConstants.Type.KEYSYM,
+				GLFW.GLFW_KEY_RIGHT_SHIFT,
+				"category.cheat"));
+
+		ModuleManager.init();
+
+		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			while (openGui.consumeClick()) {
+				mc.setScreen(new ClickGuiScreen());
+			}
+			if (mc.player == null || mc.level == null || mc.gameMode == null) return;
+			ModuleManager.tick(mc);
+		});
+	}
+}
+</script>
+
+<script type="text/plain" data-path="src/main/java/com/example/cheat/Mod.java">
+package com.example.cheat;
+
+import net.minecraft.client.Minecraft;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Базовый класс модуля. */
+public abstract class Mod {
+	public final String name;
+	public final String category;
+	public boolean enabled;
+	public final List<Num> settings = new ArrayList<>();
+
+	protected Mod(String name, String category) {
+		this.name = name;
+		this.category = category;
+	}
+
+	protected Num add(Num s) {
+		settings.add(s);
+		return s;
+	}
+
+	public void toggle() {
+		setEnabled(!enabled);
+	}
+
+	public void setEnabled(boolean value) {
+		if (value == enabled) return;
+		enabled = value;
+		if (value) onEnable(); else onDisable();
+	}
+
+	public void onEnable() {}
+	public void onDisable() {}
+	public void onTick(Minecraft mc) {}
+
+	/** Числовая настройка. */
+	public static class Num {
+		public final String name;
+		public double value;
+		public final double min, max, step;
+
+		public Num(String name, double value, double min, double max, double step) {
+			this.name = name;
+			this.value = value;
+			this.min = min;
+			this.max = max;
+			this.step = step;
+		}
+
+		public double get() { return value; }
+		public boolean on() { return value >= 0.5; }
+
+		public void step(int dir) {
+			double v = Math.round((value + dir * step) / step) * step;
+			value = Math.max(min, Math.min(max, v));
+		}
+
+		public String display() {
+			return step >= 1 ? String.valueOf((int) value) : String.format(Locale.ROOT, "%.1f", value);
+		}
+	}
+}
+</script>
+
+<script type="text/plain" data-path="src/main/java/com/example/cheat/ModuleManager.java">
+package com.example.cheat;
+
+import com.example.cheat.mixin.LivingEntityAccessor;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Abilities;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
+public final class ModuleManager {
+	public static final List<Mod> ALL = new ArrayList<>();
+
+	private ModuleManager() {}
+
+	public static void init() {
+		ALL.add(new Aura());
+		ALL.add(new AutoTotem());
+		ALL.add(new Sprint());
+		ALL.add(new NoJumpDelay());
+		ALL.add(new Flight());
+		ALL.add(new Fullbright());
+		ALL.add(new AutoRespawn());
+	}
+
+	public static Set<String> categories() {
+		Set<String> set = new LinkedHashSet<>();
+		for (Mod m : ALL) set.add(m.category);
+		return set;
+	}
+
+	public static void tick(Minecraft mc) {
+		for (Mod m : ALL) {
+			if (m.enabled) m.onTick(mc);
+		}
+	}
+
+	// ---------------- combat ----------------
+
+	static class Aura extends Mod {
+		final Num range = add(new Num("Range", 3.0, 1.0, 6.0, 0.1));
+		final Num playersOnly = add(new Num("Players only", 1, 0, 1, 1));
+
+		Aura() { super("Aura", "combat"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			LocalPlayer p = mc.player;
+			if (mc.screen != null || !p.isAlive()) return;
+			if (p.getAttackStrengthScale(0.5f) < 1.0f) return;
+
+			LivingEntity best = null;
+			double bestDist = Double.MAX_VALUE;
+			for (Entity e : mc.level.getEntities(p, p.getBoundingBox().inflate(range.get()))) {
+				if (!(e instanceof LivingEntity le) || !le.isAlive() || le instanceof ArmorStand) continue;
+				if (playersOnly.on() && !(e instanceof Player)) continue;
+				double d = p.distanceTo(e);
+				if (d > range.get() || d >= bestDist) continue;
+				bestDist = d;
+				best = le;
+			}
+			if (best == null) return;
+
+			Vec3 diff = best.getEyePosition().subtract(p.getEyePosition());
+			double h = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
+			p.setYRot((float) Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90f);
+			p.setXRot((float) -Math.toDegrees(Math.atan2(diff.y, h)));
+
+			mc.gameMode.attack(p, best);
+			p.swing(InteractionHand.MAIN_HAND);
+		}
+	}
+
+	static class AutoTotem extends Mod {
+		final Num delay = add(new Num("Delay (ticks)", 2, 0, 20, 1));
+		int cooldown;
+
+		AutoTotem() { super("Auto Totem", "combat"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			LocalPlayer p = mc.player;
+			if (cooldown > 0) { cooldown--; return; }
+			if (p.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) return;
+
+			Inventory inv = p.getInventory();
+			for (int i = 0; i < 36; i++) {
+				if (inv.getItem(i).is(Items.TOTEM_OF_UNDYING)) {
+					int slot = i < 9 ? i + 36 : i;   // слоты меню инвентаря
+					mc.gameMode.handleInventoryMouseClick(p.inventoryMenu.containerId, slot, 40, ClickType.SWAP, p);
+					cooldown = (int) delay.get();
+					return;
+				}
+			}
+		}
+	}
+
+	// ---------------- movement ----------------
+
+	static class Sprint extends Mod {
+		Sprint() { super("Sprint", "movement"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			LocalPlayer p = mc.player;
+			if (mc.options.keyUp.isDown() && !p.horizontalCollision && !p.isUsingItem()
+					&& !p.isShiftKeyDown() && p.getFoodData().getFoodLevel() > 6) {
+				p.setSprinting(true);
+			}
+		}
+	}
+
+	static class NoJumpDelay extends Mod {
+		NoJumpDelay() { super("No Jump Delay", "movement"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			((LivingEntityAccessor) mc.player).cheat$setNoJumpDelay(0);
+		}
+	}
+
+	static class Flight extends Mod {
+		final Num speed = add(new Num("Speed", 1.0, 0.1, 5.0, 0.1));
+
+		Flight() { super("Flight", "movement"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			LocalPlayer p = mc.player;
+			Abilities a = p.getAbilities();
+			a.mayfly = true;
+			a.setFlyingSpeed((float) (speed.get() * 0.05));
+			if (!p.onGround()) a.flying = true;
+		}
+
+		@Override
+		public void onDisable() {
+			LocalPlayer p = Minecraft.getInstance().player;
+			if (p == null) return;
+			Abilities a = p.getAbilities();
+			a.setFlyingSpeed(0.05f);
+			if (!p.isCreative() && !p.isSpectator()) {
+				a.mayfly = false;
+				a.flying = false;
+			}
+		}
+	}
+
+	// ---------------- render ----------------
+
+	static class Fullbright extends Mod {
+		Fullbright() { super("Fullbright", "render"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			LocalPlayer p = mc.player;
+			MobEffectInstance cur = p.getEffect(MobEffects.NIGHT_VISION);
+			if (cur == null || cur.getDuration() < 600) {
+				p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 1200, 0, false, false, false));
+			}
+		}
+
+		@Override
+		public void onDisable() {
+			LocalPlayer p = Minecraft.getInstance().player;
+			if (p != null) p.removeEffect(MobEffects.NIGHT_VISION);
+		}
+	}
+
+	// ---------------- player ----------------
+
+	static class AutoRespawn extends Mod {
+		AutoRespawn() { super("Auto Respawn", "player"); }
+
+		@Override
+		public void onTick(Minecraft mc) {
+			if (mc.screen instanceof DeathScreen) {
+				mc.player.respawn();
+			}
+		}
+	}
+}
+</script>
+
+<script type="text/plain" data-path="src/main/java/com/example/cheat/ClickGuiScreen.java">
+package com.example.cheat;
+
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** ClickGUI: колонки по категориям. Тап по модулю = вкл/выкл, "+/-" = настройки. */
+public class ClickGuiScreen extends Screen {
+	private record Hit(int x1, int y1, int x2, int y2, Runnable action) {}
+
+	private static final Set<Mod> OPEN = new HashSet<>();
+	private final List<Hit> hits = new ArrayList<>();
+
+	public ClickGuiScreen() {
+		super(Component.literal("ClickGUI"));
+	}
+
+	@Override
+	public void render(GuiGraphics g, int mx, int my, float delta) {
+		super.render(g, mx, my, delta);
+		hits.clear();
+
+		Set<String> cats = ModuleManager.categories();
+		int cw = 112, gap = 8;
+		int total = cats.size() * cw + (cats.size() - 1) * gap;
+		int x = (width - total) / 2;
+		int top = 28;
+
+		for (String c : cats) {
+			int y = top;
+			g.fill(x, y, x + cw, y + 18, 0xE0202233);
+			g.drawCenteredString(font, c.toUpperCase(), x + cw / 2, y + 5, 0xFFFFFFFF);
+			y += 18;
+
+			for (Mod m : ModuleManager.ALL) {
+				if (!m.category.equals(c)) continue;
+
+				boolean hover = mx >= x && mx < x + cw && my >= y && my < y + 16;
+				int bg = m.enabled ? 0xF05865F2 : (hover ? 0xD0303348 : 0xC0181A26);
+				g.fill(x, y, x + cw, y + 16, bg);
+				g.drawCenteredString(font, m.name, x + cw / 2, y + 4, m.enabled ? 0xFFFFFFFF : 0xFFA0A3BC);
+
+				int right = x + cw;
+				if (!m.settings.isEmpty()) {
+					boolean opened = OPEN.contains(m);
+					g.drawString(font, opened ? "-" : "+", x + cw - 11, y + 4, 0xFFFFFFFF);
+					hits.add(new Hit(x + cw - 20, y, x + cw, y + 16, () -> {
+						if (!OPEN.remove(m)) OPEN.add(m);
+					}));
+					right = x + cw - 20;
+				}
+				hits.add(new Hit(x, y, right, y + 16, m::toggle));
+				y += 16;
+
+				if (OPEN.contains(m)) {
+					for (Mod.Num s : m.settings) {
+						g.fill(x, y, x + cw, y + 15, 0xD0101118);
+						g.drawString(font, "<", x + 5, y + 4, 0xFF8A93FF);
+						g.drawString(font, ">", x + cw - 11, y + 4, 0xFF8A93FF);
+						g.drawCenteredString(font, s.name + ": " + s.display(), x + cw / 2, y + 4, 0xFFD6D8EE);
+						hits.add(new Hit(x, y, x + cw / 2, y + 15, () -> s.step(-1)));
+						hits.add(new Hit(x + cw / 2, y, x + cw, y + 15, () -> s.step(1)));
+						y += 15;
+					}
+				}
+				y += 2;
+			}
+			x += cw + gap;
+		}
+
+		g.drawCenteredString(font, "Tap = on/off   |   +/- = settings   |   Right Shift / Esc = close",
+				width / 2, height - 14, 0xFFAAAAAA);
+	}
+
+	@Override
+	public boolean mouseClicked(double mouseX, double mouseY, int button) {
+		if (button == 0) {
+			for (Hit h : hits) {
+				if (mouseX >= h.x1 && mouseX < h.x2 && mouseY >= h.y1 && mouseY < h.y2) {
+					h.action.run();
+					return true;
+				}
+			}
+		}
+		return super.mouseClicked(mouseX, mouseY, button);
+	}
+
+	@Override
+	public boolean keyPressed(int key, int scancode, int mods) {
+		if (key == GLFW.GLFW_KEY_RIGHT_SHIFT) {
+			onClose();
+			return true;
+		}
+		return super.keyPressed(key, scancode, mods);
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+}
+</script>
+
+<script>
+const files = [...document.querySelectorAll('script[type="text/plain"][data-path]')].map(s=>({path:s.dataset.path, text:s.textContent.replace(/^\n/,'')}));
+const tabs=document.getElementById('tabs'), code=document.getElementById('code'), pathEl=document.getElementById('path');
+let cur=0;
+function show(i){
+  cur=i;
+  [...tabs.children].forEach((b,j)=>b.classList.toggle('act',j===i));
+  code.textContent=files[i].text; pathEl.textContent=files[i].path; code.scrollTop=0;
+}
+files.forEach((f,i)=>{const b=document.createElement('button');b.className='ftab';b.textContent=f.path.split('/').pop();b.onclick=()=>show(i);tabs.appendChild(b)});
+show(0);
+
+document.getElementById('copy').onclick=async e=>{
+  try{await navigator.clipboard.writeText(files[cur].text);e.target.textContent='Скопировано ✓'}
+  catch{const r=document.createRange();r.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(r);e.target.textContent='Выделено — копируй'}
+  setTimeout(()=>e.target.textContent='Копировать файл',1500);
+};
+
+document.getElementById('dl').onclick=async()=>{
+  const msg=document.getElementById('dlmsg');
+  if(!window.JSZip){msg.textContent='JSZip не загрузился — проверь интернет';return}
+  const zip=new JSZip();
+  files.forEach(f=>zip.file(f.path,f.text));
+  zip.file('README.txt','Fabric 1.21.4 client mod.\nЗагрузи проект на GitHub, открой Actions, скачай артефакт mod-jar.\nМеню: Right Shift.\n');
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fabric-1.21.4-cheat-project.zip';
+  document.body.appendChild(a);a.click();a.remove();
+  msg.textContent='Готово: fabric-1.21.4-cheat-project.zip';
+};
+</script>
+</body>
+</html>
